@@ -31,19 +31,6 @@ if (file_exists($location)) {
     error("File already exists: $location");
 }
 
-$flights = getFlights(dbConnect(DB_PATH));
-if (count($flights) === 0) {
-    error('Data is empty');
-}
+$exported = exportFlights(dbConnect(DB_PATH), $format, $location);
 
-try {
-    $content = encodeFlights($flights, $format);
-} catch (Exception $e) {
-    error('Unable to export flights: ' . $e->getMessage());
-}
-
-if (@file_put_contents($location, $content) === false) {
-    error("Unable to write file: $location");
-}
-
-info(count($flights) . " flight(s) exported to $location");
+info("$exported flight(s) exported to $location");

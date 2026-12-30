@@ -1,5 +1,7 @@
 <?php
 
+require_once __DIR__ . '/formats.php';
+
 function insertFlightInfo(PDO $conn, string $code, string $city, string $country): bool
 {
     try {
@@ -86,4 +88,28 @@ function importFlights(PDO $conn, array $flights): int
         }
         error("Nothing was imported, failed on flight '$code': " . $e->getMessage());
     }
+}
+
+/**
+ * Writes all flights to a file, replacing it if it exists, and returns how many were written.
+ * The format must be one of FORMATS.
+ */
+function exportFlights(PDO $conn, string $format, string $location): int
+{
+    $flights = getFlights($conn);
+    if (count($flights) === 0) {
+        error('Data is empty');
+    }
+
+    try {
+        $content = encodeFlights($flights, $format);
+    } catch (Exception $e) {
+        error('Unable to export flights: ' . $e->getMessage());
+    }
+
+    if (@file_put_contents($location, $content) === false) {
+        error("Unable to write file: $location");
+    }
+
+    return count($flights);
 }
