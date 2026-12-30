@@ -1,12 +1,10 @@
 #!/usr/bin/php
 <?php
 
-require_once '../helpers/functions.php';
-require '../config/db.php';
-require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../helpers/functions.php';
+require_once __DIR__ . '/../helpers/queries.php';
+require_once __DIR__ . '/../config/db.php';
 
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__.'/..');
-$dotenv->load();
 $title = "Add Flight details";
 
 cli_set_process_title($title);
@@ -27,17 +25,8 @@ if (empty($country)) {
 }
 $pdo = dbConnect(DB_PATH);
 
-if ($pdo === null) {
-    error("Connection with database failed!");
-}
-
-require_once '../helpers/queries.php';
-
 if (!insertFlightInfo($pdo, $code, $city, $country)) {
-    error('You can not add record into table.');
+    error('Unable to add flight.');
 }
-    info('You are successfully added record in database.');
 
-
-
-
+info('Flight added successfully!');

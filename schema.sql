@@ -5,7 +5,7 @@ CREATE TABLE flights (
                          country CHAR(2) NOT NULL,
                          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                          updated_at TIMESTAMP,
-                         CONSTRAINT code_unique UNIQUE (code),
+                         CONSTRAINT code_unique UNIQUE (code)
 --                          CONSTRAINT country_format CHECK (LENGTH(country) = 2),
 --                          CONSTRAINT code_length CHECK (LENGTH(code) = 10)
 );

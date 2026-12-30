@@ -1,19 +1,16 @@
 #!/usr/bin/php
 <?php
-require_once '../helpers/functions.php';
-require '../config/db.php';
-require __DIR__ . '/../vendor/autoload.php';
-
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__.'/..');
-$dotenv->load();
+require_once __DIR__ . '/../helpers/functions.php';
+require_once __DIR__ . '/../helpers/queries.php';
+require_once __DIR__ . '/../config/db.php';
 
 $title = "Update Flight details";
 
 cli_set_process_title($title);
 
-$id = $argv[1] ?? "";
-if (empty($id)) {
-    error('ID is required');
+$id = filter_var($argv[1] ?? "", FILTER_VALIDATE_INT);
+if (!$id) {
+    error('A numeric ID is required');
 }
 
 $code = $argv[2] ?? "";
@@ -33,15 +30,8 @@ if (empty($country)) {
 
 $pdo = dbConnect(DB_PATH);
 
-if ($pdo === null) {
-    error("Connection with database failed!");
-}
-
-require_once "../helpers/queries.php";
-
-$updateData = updateFlightInfo($pdo, $id, $code, $city, $country);
-
 if (!updateFlightInfo($pdo, $id, $code, $city, $country)) {
-    error('You can not update record into table.');
+    error("Unable to update flight with ID: $id");
 }
-    info('Flight details updated successfully!');
+
+info('Flight details updated successfully!');

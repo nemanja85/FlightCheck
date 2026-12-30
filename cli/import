@@ -1,36 +1,46 @@
 #!/usr/bin/php
 <?php
-require_once './../helpers/functions.php';
-require '../config/db.php';
-require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../helpers/functions.php';
+require_once __DIR__ . '/../helpers/queries.php';
+require_once __DIR__ . '/../helpers/formats.php';
+require_once __DIR__ . '/../config/db.php';
 
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__.'/..');
-$dotenv->load();
 $title = "Import Flight Info";
 
 cli_set_process_title($title);
 
-$format = $argv[1] ?? "";
-    if (empty($format)) {
-        error('Format is required');
-    }
-
-$filePath = $argv[2] ?? "";
-    if (empty($location)) {
-        error('File path is required');
-    }
-
-$fileExtension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
-
-if(!in_array($fileExtension, ["csv", "xls", "json"])){
-    error('Invalid file extension! Please use one of csv, xls, json extensions!');
+$format = strtolower($argv[1] ?? "");
+if (empty($format)) {
+    error('Format is required');
 }
 
-$pdo = dbConnect(DB_PATH);
+if (!in_array($format, FORMATS, true)) {
+    error('Format is not allowed! Please use one of: ' . implode(', ', FORMATS));
+}
 
-    if ($pdo === null) {
-        error("Connection with database failed!");
-    }
+$filePath = $argv[2] ?? "";
+if (empty($filePath)) {
+    error('File path is required');
+}
 
-require_once "../helpers/queries.php";
+if (strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) !== $format) {
+    error("Invalid file extension! Expected a .$format file.");
+}
 
+if (!is_file($filePath) || !is_readable($filePath)) {
+    error("File does not exist or is not readable: $filePath");
+}
+
+try {
+    $flights = decodeFlights(file_get_contents($filePath), $format);
+} catch (Exception $e) {
+    error('Unable to read flights: ' . $e->getMessage());
+}
+
+if (count($flights) === 0) {
+    error('File contains no flights');
+}
+
+$imported = importFlights(dbConnect(DB_PATH), $flights);
+
+info("$imported flight(s) imported successfully!");
