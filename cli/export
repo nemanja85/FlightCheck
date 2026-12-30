@@ -1,39 +1,49 @@
 #!/usr/bin/php
 <?php
-require_once './../helpers/functions.php';
-require '../config/db.php';
-require __DIR__ . '/../vendor/autoload.php';
+require_once __DIR__ . '/../helpers/functions.php';
+require_once __DIR__ . '/../helpers/queries.php';
+require_once __DIR__ . '/../helpers/formats.php';
+require_once __DIR__ . '/../config/db.php';
 
-$dotenv = Dotenv\Dotenv::createImmutable(__DIR__.'/..');
-$dotenv->load();
 $title = "Export Flight Info";
 
 cli_set_process_title($title);
 
-$format = $argv[1] ?? "";
-    if (empty($format)) {
-        error('Format is required');
-    }
+$format = strtolower($argv[1] ?? "");
+if (empty($format)) {
+    error('Format is required');
+}
+
+if (!in_array($format, FORMATS, true)) {
+    error('Format is not allowed! Please use one of: ' . implode(', ', FORMATS));
+}
 
 $location = $argv[2] ?? "";
-    if (empty($location)) {
-        error('Location is required');
-    }
+if (empty($location)) {
+    error('Location is required');
+}
 
-$pdo = dbConnect(DB_PATH);
+if (is_dir($location)) {
+    $location = rtrim($location, '/') . "/flights.$format";
+}
 
-    if ($pdo === null) {
-        error("Connection with database failed!");
-    }
+if (file_exists($location)) {
+    error("File already exists: $location");
+}
 
-require_once "../helpers/queries.php";
+$flights = getFlights(dbConnect(DB_PATH));
+if (count($flights) === 0) {
+    error('Data is empty');
+}
 
-    $data = getFlights($pdo);
-    print_r($data);
-    if (count($data) === 0) {
-        error('Data is empty');
-    }
+try {
+    $content = encodeFlights($flights, $format);
+} catch (Exception $e) {
+    error('Unable to export flights: ' . $e->getMessage());
+}
 
-    if(!in_array($argv[1], ['json', 'csv', 'xml']))  {
-        error('Format is not allowed!');
-    }
+if (@file_put_contents($location, $content) === false) {
+    error("Unable to write file: $location");
+}
+
+info(count($flights) . " flight(s) exported to $location");

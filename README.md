@@ -21,12 +21,28 @@ To install FlightCheck, follow these steps:
       cd flightcheck
       ```
 
-3. Install the required dependencies using Composer:
+3. Create the SQLite database:
 
-
-     ```bash
-   composer install
+   ```bash
+   sqlite3 analytics.sqlite < schema.sql
    ```
+
+Requires PHP 8.3 or newer with the `pdo_sqlite` and `simplexml` extensions.
+
+## Usage
+
+```bash
+cli/insert <code> <city> <country>        # cli/insert JU4585 Beograd RS
+cli/update <id> <code> <city> <country>   # cli/update 1 JU4585 Nis RS
+cli/delete <code>                         # cli/delete JU4585
+cli/export <format> <location>            # cli/export csv flights.csv
+cli/import <format> <file>                # cli/import csv flights.csv
+```
+
+`format` is `json`, `csv` or `xml`.
+
+- `export` accepts a file or a directory, and does not overwrite an existing file.
+- `import` needs the fields `code`, `city` and `country`. If one record fails, for example because its code already exists, nothing is imported.
 
   
 👤 **Nemanja Mitic**

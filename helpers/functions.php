@@ -5,10 +5,11 @@
 
     const SUCCESS = "\033[32m";
     const FAIL = "\033[31m";
+    const RESET = "\033[0m";
 
     function displayMessage(string $message, int $code): never
     {
-        echo $message . PHP_EOL;
+        fwrite($code === OK ? STDOUT : STDERR, $message . RESET . PHP_EOL);
         exit($code);
     }
 

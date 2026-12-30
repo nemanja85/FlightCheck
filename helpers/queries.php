@@ -3,7 +3,7 @@
 function insertFlightInfo(PDO $conn, string $code, string $city, string $country): bool
 {
     try {
-        $sql = "INSERT INTO flights(id, code, city, country) VALUES(null,:code, :city, :country)";
+        $sql = "INSERT INTO flights(code, city, country) VALUES(:code, :city, :country)";
 
         $statement = $conn->prepare($sql);
         return $statement->execute([
@@ -14,25 +14,26 @@ function insertFlightInfo(PDO $conn, string $code, string $city, string $country
     } catch (PDOException $e) {
         error($e->getMessage());
     }
-
 }
 
 function updateFlightInfo(PDO $conn, int $id, string $code, string $city, string $country): bool
 {
     try {
-        $sql = "UPDATE filghts SET $code=:code, $city=:city, $country=:country WHERE $id=:id";
+        $sql = "UPDATE flights
+                SET code = :code, city = :city, country = :country, updated_at = CURRENT_TIMESTAMP
+                WHERE id = :id";
 
         $statement = $conn->prepare($sql);
-        return $statement->execute([
+        $statement->execute([
             ":id" => $id,
             ":code" => $code,
             ":city" => $city,
             ":country" => $country
         ]);
-    } catch (PDOException $e){
+        return $statement->rowCount() > 0;
+    } catch (PDOException $e) {
         error($e->getMessage());
     }
-
 }
 
 function deleteFlightInfo(PDO $conn, string $code): bool
@@ -41,19 +42,48 @@ function deleteFlightInfo(PDO $conn, string $code): bool
         $sql = "DELETE FROM flights WHERE code = :code";
 
         $statement = $conn->prepare($sql);
-        $statement->bindParam(':code', $code);
-        $statement->execute();
+        $statement->execute([":code" => $code]);
         return $statement->rowCount() > 0;
-    } catch (PDOException $e){
-        dump($e->getMessage());
-        return false;
+    } catch (PDOException $e) {
+        error($e->getMessage());
     }
 }
 
-function getFlights(Pdo $conn):array
+function getFlights(PDO $conn): array
 {
-    $sql = "SELECT * FROM filghts";
-    $statement = $conn->prepare($sql);
-    $statement->execute();
-   return $statement->fetchAll(PDO::FETCH_CLASS);
+    try {
+        return $conn->query("SELECT * FROM flights ORDER BY id")->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        error($e->getMessage());
+    }
+}
+
+/**
+ * Inserts all flights in one transaction: if any of them fails, none are saved.
+ */
+function importFlights(PDO $conn, array $flights): int
+{
+    $code = '';
+
+    try {
+        $conn->beginTransaction();
+        $statement = $conn->prepare("INSERT INTO flights(code, city, country) VALUES(:code, :city, :country)");
+
+        foreach ($flights as $flight) {
+            $code = $flight['code'];
+            $statement->execute([
+                ":code" => $code,
+                ":city" => $flight['city'],
+                ":country" => $flight['country']
+            ]);
+        }
+
+        $conn->commit();
+        return count($flights);
+    } catch (PDOException $e) {
+        if ($conn->inTransaction()) {
+            $conn->rollBack();
+        }
+        error("Nothing was imported, failed on flight '$code': " . $e->getMessage());
+    }
 }

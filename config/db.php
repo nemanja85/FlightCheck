@@ -1,17 +1,20 @@
 <?php
 
-const DB_PATH = '/home/nemanja/Code/personal/FlightCheck/analytics.sqlite';
-function dbConnect(string $db): ?PDO
+const DB_PATH = __DIR__ . '/../analytics.sqlite';
+
+function dbConnect(string $db): PDO
 {
+    // SQLite would otherwise silently create an empty database
+    if (!is_file($db)) {
+        error("Database file not found: $db");
+    }
+
     try {
-
-        $dir = "sqlite:$db";
-
-        $pdo = new PDO($dir);
+        $pdo = new PDO("sqlite:$db");
         $pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
 
         return $pdo;
     } catch (PDOException $exception) {
-        dd($exception->getMessage());
+        error('Connection with database failed: ' . $exception->getMessage());
     }
 }
