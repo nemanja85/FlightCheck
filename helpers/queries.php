@@ -2,6 +2,19 @@
 
 require_once __DIR__ . '/formats.php';
 
+
+/**
+ * Inserts a new flight record into the flights table.
+ *
+ * @param PDO    $conn    Active database connection.
+ * @param string $code    Unique flight code.
+ * @param string $city    City name.
+ * @param string $country Country name.
+ *
+ * @return bool True on success, false on failure.
+ *
+ * @throws PDOException When the query fails (caught and reported via error()).
+ */
 function insertFlightInfo(PDO $conn, string $code, string $city, string $country): bool
 {
     try {
@@ -18,6 +31,21 @@ function insertFlightInfo(PDO $conn, string $code, string $city, string $country
     }
 }
 
+/**
+ * Updates an existing flight record by ID.
+ *
+ * Also refreshes the updated_at timestamp.
+ *
+ * @param PDO    $conn    Active database connection.
+ * @param int    $id      Flight record ID.
+ * @param string $code    New flight code.
+ * @param string $city    New city name.
+ * @param string $country New country name.
+ *
+ * @return bool True if a row was updated, false if no matching row was found.
+ *
+ * @throws PDOException When the query fails (caught and reported via error()).
+ */
 function updateFlightInfo(PDO $conn, int $id, string $code, string $city, string $country): bool
 {
     try {
@@ -38,6 +66,16 @@ function updateFlightInfo(PDO $conn, int $id, string $code, string $city, string
     }
 }
 
+/**
+ * Deletes a flight record by its code.
+ *
+ * @param PDO    $conn Active database connection.
+ * @param string $code Flight code to delete.
+ *
+ * @return bool True if a row was deleted, false if no matching row was found.
+ *
+ * @throws PDOException When the query fails (caught and reported via error()).
+ */
 function deleteFlightInfo(PDO $conn, string $code): bool
 {
     try {
@@ -51,6 +89,15 @@ function deleteFlightInfo(PDO $conn, string $code): bool
     }
 }
 
+/**
+ * Returns all flight records ordered by ID.
+ *
+ * @param PDO $conn Active database connection.
+ *
+ * @return array<int, array<string, mixed>> List of flight rows as associative arrays.
+ *
+ * @throws PDOException When the query fails (caught and reported via error()).
+ */
 function getFlights(PDO $conn): array
 {
     try {
@@ -62,6 +109,15 @@ function getFlights(PDO $conn): array
 
 /**
  * Inserts all flights in one transaction: if any of them fails, none are saved.
+ *
+ * @param PDO   $conn    Active database connection.
+ * @param array<int, array<string, string>> $flights List of flights, each with
+ *        'code', 'city' and 'country' keys.
+ *
+ * @return int Number of flights imported.
+ *
+ * @throws PDOException When a query fails; the transaction is rolled back and
+ *         an error is reported via error().
  */
 function importFlights(PDO $conn, array $flights): int
 {
@@ -92,7 +148,15 @@ function importFlights(PDO $conn, array $flights): int
 
 /**
  * Writes all flights to a file, replacing it if it exists, and returns how many were written.
- * The format must be one of FORMATS.
+ *
+ * @param PDO    $conn     Active database connection.
+ * @param string $format   Output format, one of FORMATS (e.g. 'json', 'csv', 'xml').
+ * @param string $location Destination file path.
+ *
+ * @return int Number of flights written to the file.
+ *
+ * @throws RuntimeException When the data is empty or the file cannot be written.
+ * @throws Exception When encoding fails (caught and reported via error()).
  */
 function exportFlights(PDO $conn, string $format, string $location): int
 {
