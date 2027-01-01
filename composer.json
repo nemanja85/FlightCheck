@@ -17,5 +17,19 @@
     "ext-pdo": "*",
     "ext-pdo_sqlite": "*",
     "ext-simplexml": "*"
+  },
+  "config": {
+    "allow-plugins": {
+      "pestphp/pest-plugin": true
+    },
+    "platform": {
+      "php": "8.3.0"
+    }
+  },
+  "require-dev": {
+    "pestphp/pest": "^4.0"
+  },
+  "scripts": {
+    "test": "pest"
   }
 }
